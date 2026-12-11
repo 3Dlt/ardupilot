@@ -189,6 +189,9 @@ void Copter::init_ardupilot()
 
     // flag that initialisation has completed
     ap.initialised = true;
+
+    // Full Pilot: remember when init finished for the boot report
+    fp_init_done_ms = AP_HAL::millis();
 }
 
 

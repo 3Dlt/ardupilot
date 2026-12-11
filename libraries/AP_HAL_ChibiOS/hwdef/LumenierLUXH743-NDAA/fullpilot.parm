@@ -1,0 +1,99 @@
+# Full Pilot defaults for the Lumenier LUX H743 NDAA (5" FPV quad).
+# This is NOT the board defaults.parm: it is applied on top of it by the
+# Full Pilot configurator. Every value has a reason next to it.
+# Requires a Full Pilot firmware build (FP_* parameters).
+#
+# Apply order note: INS_HNTCH_ENABLE and FSTRATE_ENABLE take effect after a
+# reboot, and the other INS_HNTCH_* parameters are only listed by the
+# vehicle once INS_HNTCH_ENABLE is 1. Apply this file, reboot, apply again.
+
+# --- Rates: Betaflight "Actual" rates in Acro ---
+# Use FP_RLL/PIT/YAW_CTR, _MAX, _EXPO instead of ACRO_RP_RATE / ACRO_Y_RATE.
+# Curve defaults are Betaflight's (center 70 deg/s, max 670 deg/s, expo 0).
+FP_RATE_TYPE 1
+# Send "FP boot: fw->ready <ms>, init <ms>" (time from firmware start, bootloader excluded) once after boot (while
+# disarmed), to measure boot speed. Bootloader time is not included.
+FP_BOOT_RPT 1
+
+# --- Acro feel ---
+# Bit 0 air mode: keep full attitude authority at zero throttle in Acro,
+# like Betaflight's always-on air mode.
+ACRO_OPTIONS 1
+# No self-levelling or lean angle limit in Acro (Betaflight Acro has none).
+ACRO_TRAINER 0
+# Acro input shaping time constants: "Very Crisp" (0.05 s), close to the
+# small amount of RC smoothing Betaflight applies.
+ACRO_RP_RATE_TC 0.05
+ACRO_Y_RATE_TC 0.05
+# Angle-mode (Stabilize, PosHold) input time constant: "Crisp" (default 0.15).
+ATC_INPUT_TC 0.1
+
+# --- Loop rate ---
+# H7 has the CPU to run the rate PIDs in their own thread close to the gyro
+# rate (wiki: high-loop-rate-tuning). 1 = dynamic: it backs off on CPU
+# overload, the safest of the fast-rate options.
+FSTRATE_ENABLE 1
+# With the fast rate thread doing attitude control the main loop can stay at
+# the normal 400 Hz (wiki: high-loop-rate-tuning).
+SCHED_LOOP_RATE 400
+# With fast rate enabled DShot is sent once per rate-loop update (wiki).
+SERVO_DSHOT_RATE 1
+
+# --- Motors: bidirectional DShot600 on outputs 1-4 ---
+# DShot600, the Betaflight default protocol.
+MOT_PWM_TYPE 6
+# Bidirectional DShot (RPM telemetry) on outputs 1-4 (bitmask 0b1111).
+# Outputs 1-4 are TIM1, which has BIDIR input capture in the hwdef; the board
+# README states outputs 1-8 support bidirectional DShot.
+SERVO_BLH_BDMASK 15
+# Magnet poles of typical 5" motors (12N14P), needed to turn eRPM into RPM.
+SERVO_BLH_POLES 14
+# Allow BLHeli/AM32/Bluejay ESC passthrough on the motor outputs.
+SERVO_BLH_AUTO 1
+
+# --- Gyro filtering: RPM harmonic notch from bidir DShot ---
+# Enable the harmonic notch.
+INS_HNTCH_ENABLE 1
+# 3 = ESC telemetry: notch frequency follows motor RPM.
+INS_HNTCH_MODE 3
+# In ESC telemetry mode REF is a scale factor, 1 = use the measured motor
+# frequency as is. With multi-source (OPTS bit 1) the per-motor frequencies
+# are used directly and REF only matters in the throttle fallback (no ESC
+# telemetry), where it acts as the reference throttle:
+# freq = FREQ * sqrt(throttle / REF) (AP_Vehicle update_dynamic_notch /
+# update_throttle_notch).
+INS_HNTCH_REF 1
+# Lowest tracked frequency, below 5" hover RPM and above the gyro LPF.
+INS_HNTCH_FREQ 100
+# Narrow notch for per-motor notches: FREQ/BW 4:1, the wiki's suggested
+# starting point for multi-source (common-esc-telem-based-notch), to keep
+# phase lag low.
+INS_HNTCH_BW 25
+# 1st and 2nd harmonic (bitmask 0b11): 2 x 4 motors = 8 notches on H7.
+INS_HNTCH_HMNCS 3
+# Bit 1 multi-source (one notch set per motor), bit 2 update at loop rate
+# (H7 can afford it; bidir DShot RPM is fast enough).
+INS_HNTCH_OPTS 6
+
+# --- Switches (Betaflight-like AUX layout) ---
+# CH5 (AUX1) arms and disarms, like Betaflight's ARM switch.
+RC5_OPTION 153
+# CH6 (AUX2) selects the flight mode (default would be CH5, now the arm switch).
+FLTMODE_CH 6
+# 3-position switch: low = Acro, middle = Stabilize, high = PosHold (GPS hold).
+# 6-position slots: 1-2 Acro, 3-4 Stabilize, 5-6 PosHold.
+FLTMODE1 1
+FLTMODE2 1
+FLTMODE3 0
+FLTMODE4 0
+FLTMODE5 16
+FLTMODE6 16
+# CH7 (AUX3) high = RTL (return to home).
+RC7_OPTION 4
+
+# --- Failsafes ---
+# RC loss: RTL (lands if there is no GPS position). Upstream default, set
+# explicitly so it stays on whatever the base config was.
+FS_THR_ENABLE 1
+# Disarm if a crash is detected in angle modes (upstream default, explicit).
+FS_CRASH_CHECK 1

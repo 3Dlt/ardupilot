@@ -1192,6 +1192,12 @@ const AP_Param::GroupInfo ParametersG2::var_info2[] = {
     AP_SUBGROUPPTR(mode_flip_ptr, "FLIP_", 23, ParametersG2, ModeFlip),
 #endif
 
+    // Full Pilot parameters. Index 50 keeps clear of the upstream
+    // sequential indices so merges from upstream do not collide.
+    // @Group: FP_
+    // @Path: ../libraries/AP_FPRates/AP_FPRates.cpp
+    AP_SUBGROUPINFO(fp_rates, "FP_", 50, ParametersG2, AP_FPRates),
+
     // ID 62 is reserved for the AP_SUBGROUPEXTENSION
 
     AP_GROUPEND

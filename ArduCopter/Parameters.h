@@ -6,6 +6,7 @@
 #include "RC_Channel_Copter.h"
 #include <AP_Proximity/AP_Proximity.h>
 #include <AP_SurfaceDistance/AP_SurfaceDistance.h>
+#include <AP_FPRates/AP_FPRates.h>
 
 class ModeRTL;
 
@@ -742,6 +743,9 @@ public:
 #if MODE_FLIP_ENABLED
     void *mode_flip_ptr;
 #endif
+
+    // Full Pilot: Betaflight-style Acro rate curves and boot report (FP_ parameters)
+    AP_FPRates fp_rates;
 
 };
 

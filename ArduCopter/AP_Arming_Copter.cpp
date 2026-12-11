@@ -669,6 +669,20 @@ void AP_Arming_Copter::set_pre_arm_check(bool b)
 {
     copter.ap.pre_arm_check = b;
     AP_Notify::flags.pre_arm_check = b;
+
+    // Full Pilot: one-shot boot time report the first time the pre-arm
+    // checks pass (checks run at about 1 Hz from AP_Vehicle::update_arming,
+    // so the reported time has up to about 1 s of granularity).
+    // AP_HAL::millis() counts from firmware start, so bootloader time is
+    // not included.
+    // Only reported while disarmed: the report is about the bench boot.
+    if (b && !copter.fp_boot_reported && copter.ap.initialised && !copter.motors->armed()) {
+        copter.fp_boot_reported = true;
+        if (copter.g2.fp_rates.boot_report_enabled()) {
+            GCS_SEND_TEXT(MAV_SEVERITY_INFO, "FP boot: fw->ready %ums, init %ums",
+                          (unsigned)AP_HAL::millis(), (unsigned)copter.fp_init_done_ms);
+        }
+    }
 }
 
 bool AP_Arming_Copter::arm(const AP_Arming::Method method, const bool do_arming_checks)
