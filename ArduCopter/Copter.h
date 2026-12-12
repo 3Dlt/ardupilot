@@ -1134,6 +1134,11 @@ private:
     bool started_rate_thread;
     bool using_rate_thread;
 
+    // Full Pilot boot report (FP_BOOT_RPT): time init_ardupilot() finished
+    // and whether the one-shot "ready to arm" report was already sent
+    uint32_t fp_init_done_ms {};
+    bool fp_boot_reported {};
+
 public:
     void failsafe_check();      // failsafe.cpp
 };

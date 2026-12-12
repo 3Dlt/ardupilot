@@ -108,25 +108,36 @@ void ModeAcro::get_pilot_desired_rates_rads(float &roll_out_rads, float &pitch_o
     float pitch_in_norm = channel_pitch->norm_input_dz();
     const float yaw_in_norm = channel_yaw->norm_input_dz();
 
-    // apply circular limit to pitch and roll inputs
-    float norm_in_length = norm(pitch_in_norm, roll_in_norm);
+    // apply circular limit to pitch and roll inputs. Full Pilot: skipped
+    // with Betaflight Actual rates, which shape each axis on its own, so a
+    // full diagonal stick gives full max rate on both roll and pitch.
+    if (!g2.fp_rates.actual_enabled()) {
+        float norm_in_length = norm(pitch_in_norm, roll_in_norm);
 
-    if (norm_in_length > 1.0) {
-        float ratio = 1.0 / norm_in_length;
-        roll_in_norm *= ratio;
-        pitch_in_norm *= ratio;
+        if (norm_in_length > 1.0) {
+            float ratio = 1.0 / norm_in_length;
+            roll_in_norm *= ratio;
+            pitch_in_norm *= ratio;
+        }
     }
 
     // calculate roll, pitch rate requests
 
-    // roll rate request with input expo applied
-    rate_bf_request_rads.x = radians(g2.command_model_acro_rp.get_rate()) * input_expo(roll_in_norm, g2.command_model_acro_rp.get_expo());
+    if (g2.fp_rates.actual_enabled()) {
+        // Full Pilot: Betaflight "Actual" rates (FP_RATE_TYPE = 1)
+        rate_bf_request_rads.x = g2.fp_rates.rate_rads(AP_FPRates::Axis::ROLL, roll_in_norm);
+        rate_bf_request_rads.y = g2.fp_rates.rate_rads(AP_FPRates::Axis::PITCH, pitch_in_norm);
+        rate_bf_request_rads.z = g2.fp_rates.rate_rads(AP_FPRates::Axis::YAW, yaw_in_norm);
+    } else {
+        // roll rate request with input expo applied
+        rate_bf_request_rads.x = radians(g2.command_model_acro_rp.get_rate()) * input_expo(roll_in_norm, g2.command_model_acro_rp.get_expo());
 
-    // pitch rate request with input expo applied
-    rate_bf_request_rads.y = radians(g2.command_model_acro_rp.get_rate()) * input_expo(pitch_in_norm, g2.command_model_acro_rp.get_expo());
+        // pitch rate request with input expo applied
+        rate_bf_request_rads.y = radians(g2.command_model_acro_rp.get_rate()) * input_expo(pitch_in_norm, g2.command_model_acro_rp.get_expo());
 
-    // yaw rate request with input expo applied
-    rate_bf_request_rads.z = radians(g2.command_model_acro_y.get_rate()) * input_expo(yaw_in_norm, g2.command_model_acro_y.get_expo());
+        // yaw rate request with input expo applied
+        rate_bf_request_rads.z = radians(g2.command_model_acro_y.get_rate()) * input_expo(yaw_in_norm, g2.command_model_acro_y.get_expo());
+    }
 
     // calculate earth frame rate corrections to pull the copter back to level while in ACRO mode
 
